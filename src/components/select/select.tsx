@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from "react";
 import { cva } from "class-variance-authority";
+import { useFieldA11y } from "../../internal/use-field-a11y";
 import styles from "./select.module.scss";
 
 type SelectVariant = "outlined" | "filled" | "flushed";
@@ -76,6 +77,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     },
     ref
   ) => {
+    const { fieldId, messageId, fieldProps } = useFieldA11y({ ...props, error, helperText });
     const [internalValue, setInternalValue] = useState(
       (defaultValue as string) ?? ""
     );
@@ -133,7 +135,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     return (
       <div className={`${wrapperClass} ${containerClassName || ""}`} style={containerStyle}>
         {label && (
-          <label className={styles.label}>{label}</label>
+          <label htmlFor={fieldId} className={styles.label}>{label}</label>
         )}
         <div className={`${selectVariants({ variant })} ${showClear ? styles.noChevron : ""}`} style={style}>
           {leftIcon && (onLeftIconClick ? (
@@ -148,6 +150,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             onChange={handleChange}
             disabled={disabled}
             {...props}
+            {...fieldProps}
           >
             {placeholder && (
               <option value="" disabled hidden>
@@ -168,8 +171,8 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           )}
 
         </div>
-        {error && <span className={styles.errorText}>{error}</span>}
-        {helperText && !error && <span className={styles.helper}>{helperText}</span>}
+        {error && <span id={messageId} className={styles.errorText}>{error}</span>}
+        {helperText && !error && <span id={messageId} className={styles.helper}>{helperText}</span>}
       </div>
     );
   }

@@ -1,6 +1,6 @@
-import React, { useState, useCallback, useRef, useEffect, useMemo } from "react";
+import React, { useState, useCallback, useRef, useEffect, useId, useMemo } from "react";
 import { cva } from "class-variance-authority";
-
+import { useFieldA11y } from "../../internal/use-field-a11y";
 import styles from "./multiselect.module.scss";
 
 type MultiSelectVariant = "outlined" | "filled" | "flushed";
@@ -31,6 +31,8 @@ const multiselectVariants = cva(styles.wrapper, {
 });
 
 export interface MultiSelectProps {
+  id?: string;
+  "aria-label"?: string;
   label?: string;
   helperText?: string;
   error?: string;
@@ -66,6 +68,8 @@ function flattenOptions(items: MultiSelectOption[] | MultiSelectOptionGroup[]): 
 }
 
 export const MultiSelect: React.FC<MultiSelectProps> = ({
+  id,
+  "aria-label": ariaLabel,
   label,
   helperText,
   error,
@@ -88,6 +92,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
   const isControlled = valueProp !== undefined;
   const currentValue = isControlled ? valueProp : internalValue;
 
+  const tagIdPrefix = useId();
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [highlightedIdx, setHighlightedIdx] = useState(0);
@@ -106,6 +111,15 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
 
   const selectedSet = useMemo(() => new Set(currentValue), [currentValue]);
 
+  const scrollIntoView = useCallback((idx: number) => {
+    setTimeout(() => {
+      const items = dropdownRef.current?.querySelectorAll('[data-option-index]');
+      if (items && items[idx]) {
+        items[idx].scrollIntoView({ block: "nearest" });
+      }
+    }, 0);
+  }, []);
+
   const handleToggle = useCallback(
     (val: string) => {
       const next = selectedSet.has(val)
@@ -115,11 +129,14 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
         setInternalValue(next);
       }
       onChangeProp?.(next);
+      // Clearing the search brings back the full list, so find the option there.
+      const idx = flatOptions.findIndex((o) => o.value === val);
       setSearch("");
-      setHighlightedIdx(0);
+      setHighlightedIdx(idx);
+      scrollIntoView(idx);
       searchInputRef.current?.focus();
     },
-    [currentValue, selectedSet, isControlled, onChangeProp]
+    [currentValue, selectedSet, isControlled, onChangeProp, flatOptions, scrollIntoView]
   );
 
   const handleClear = useCallback(
@@ -175,15 +192,6 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
     []
   );
 
-  const scrollIntoView = useCallback((idx: number) => {
-    setTimeout(() => {
-      const items = dropdownRef.current?.querySelectorAll('[data-option-index]');
-      if (items && items[idx]) {
-        items[idx].scrollIntoView({ block: "nearest" });
-      }
-    }, 0);
-  }, []);
-
   const handleSearchKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
       if (e.key === "Backspace" && !search && currentValue.length > 0) {
@@ -195,13 +203,17 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
         return;
       }
       if (e.key === "Escape") {
-        closeDropdown();
+        if (isOpen) {
+          // Tells a surrounding Modal or Drawer that this key press is handled.
+          e.preventDefault();
+          closeDropdown();
+        }
         return;
       }
       if (!isOpen) {
         if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Enter") {
+          e.preventDefault();
           openDropdown();
-          return;
         }
         return;
       }
@@ -224,6 +236,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
         return;
       }
       if (e.key === "Enter") {
+        e.preventDefault();
         const option = filteredOptions[highlightedIdx];
         if (option && !option.disabled) {
           handleToggle(option.value);
@@ -252,11 +265,31 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
     return currentValue.map((v) => ({ value: v, label: map.get(v) || v }));
   }, [currentValue, flatOptions]);
 
+  const { fieldId, messageId, fieldProps } = useFieldA11y({
+    id,
+    error,
+    helperText,
+    "aria-describedby": selectedLabels.map((_, i) => `${tagIdPrefix}-${i}`).join(" "),
+  });
+  const labelId = `${fieldId}-label`;
+  const listboxId = `${fieldId}-listbox`;
+  const optionId = (idx: number) => `${fieldId}-option-${idx}`;
+  const listboxOpen = isOpen && filteredOptions.length > 0;
+
   const showClear = clearable && currentValue.length > 0 && !disabled;
 
   const dropdownStyle: React.CSSProperties = dropdownMaxHeight
     ? { "--dropdown-max-height": `${dropdownMaxHeight}px` } as React.CSSProperties
     : {};
+
+  // Keyboard handling lives on the input, so clicks elsewhere mustn't blur it.
+  const keepInputFocus = (e: React.MouseEvent) => {
+    if (e.target !== searchInputRef.current) e.preventDefault();
+  };
+
+  const handleBlur = (e: React.FocusEvent) => {
+    if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) closeDropdown();
+  };
 
   const renderOptionItem = (option: MultiSelectOption, idx: number) => {
     const isSelected = selectedSet.has(option.value);
@@ -264,6 +297,10 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
     return (
       <div
         key={option.value}
+        id={optionId(idx)}
+        role="option"
+        aria-selected={isSelected}
+        aria-disabled={option.disabled || undefined}
         data-option-index={idx}
         className={`${styles.option} ${isSelected ? styles.selected : ""} ${isHighlighted ? styles.highlighted : ""} ${option.disabled ? styles.disabled : ""}`}
         onMouseEnter={() => setHighlightedIdx(idx)}
@@ -274,7 +311,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
         <span className={styles.optionLabel}>{option.label}</span>
         {isSelected && (
           <span className={styles.optionCheck}>
-            <svg viewBox="0 0 12 12" fill="none" width="12" height="12">
+            <svg aria-hidden="true" viewBox="0 0 12 12" fill="none" width="12" height="12">
               <path d="M2 6.5L5 9.5L10 3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
           </span>
@@ -287,10 +324,10 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
     if (!isOpen) return null;
     if (!options) return null;
 
-    if (search && filteredOptions.length === 0) {
+    if (filteredOptions.length === 0) {
       return (
-        <div className={styles.dropdown} style={dropdownStyle} ref={dropdownRef}>
-          <div className={styles.noOptions}>No options found</div>
+        <div className={styles.dropdown} style={dropdownStyle} ref={dropdownRef} onMouseDown={keepInputFocus}>
+          <div role="status" className={styles.noOptions}>No options found</div>
         </div>
       );
     }
@@ -298,20 +335,30 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
     let globalIdx = 0;
 
     return (
-      <div className={styles.dropdown} style={dropdownStyle} ref={dropdownRef}>
+      <div
+        id={listboxId}
+        role="listbox"
+        aria-multiselectable="true"
+        aria-labelledby={label ? labelId : undefined}
+        aria-label={label ? undefined : ariaLabel || placeholder || "Options"}
+        className={styles.dropdown}
+        style={dropdownStyle}
+        ref={dropdownRef}
+        onMouseDown={keepInputFocus}
+      >
         {!search
-          ? options.map((item) => {
+          ? options.map((item, itemIdx) => {
               if (isOptionGroup(item)) {
                 const startIdx = globalIdx;
                 globalIdx += item.options.length;
                 return (
-                  <React.Fragment key={item.label}>
-                    <div className={styles.optionGroupLabel}>{item.label}</div>
+                  <div key={item.label} role="group" aria-labelledby={`${listboxId}-group-${itemIdx}`}>
+                    <div id={`${listboxId}-group-${itemIdx}`} role="presentation" className={styles.optionGroupLabel}>{item.label}</div>
                     {item.options.map((opt) => {
                       const idx = startIdx + item.options.indexOf(opt);
                       return renderOptionItem(opt, idx);
                     })}
-                  </React.Fragment>
+                  </div>
                 );
               }
               const idx = globalIdx++;
@@ -323,8 +370,8 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
   };
 
   return (
-    <div ref={containerRef} className={wrapperClass} style={style}>
-      {label && <span className={styles.label}>{label}</span>}
+    <div ref={containerRef} className={wrapperClass} style={style} onBlur={handleBlur}>
+      {label && <label id={labelId} htmlFor={fieldId} className={styles.label}>{label}</label>}
       <div className={`${styles.triggerContainer} ${showClear ? styles.noChevron : ""}`}>
         {leftIcon && (onLeftIconClick ? (
           <button type="button" className={`${styles.leftIcon} ${styles.clickable}`} onClick={onLeftIconClick} tabIndex={-1}>{leftIcon}</button>
@@ -334,20 +381,34 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
         <div
           className={`${styles.trigger} ${leftIcon ? styles.hasLeftIcon : ""}`}
           onClick={handleTriggerClick}
-          tabIndex={disabled ? -1 : 0}
-          onKeyDown={(e) => { if (e.key === "Enter") handleTriggerClick(); }}
+          onMouseDown={keepInputFocus}
         >
-          {selectedLabels.map((item) => (
+          {selectedLabels.map((item, i) => (
             <span key={item.value} className={styles.tag}>
-              {item.label}
-              <button type="button" className={styles.tagRemove} onClick={handleRemoveTag(item.value)} tabIndex={-1}>
+              <span id={`${tagIdPrefix}-${i}`}>{item.label}</span>
+              <button
+                type="button"
+                className={styles.tagRemove}
+                onClick={handleRemoveTag(item.value)}
+                disabled={disabled}
+                tabIndex={-1}
+                aria-label={`Remove ${item.label}`}
+              >
                 ✕
               </button>
             </span>
           ))}
           <input
+            {...fieldProps}
             ref={searchInputRef}
             type="text"
+            role="combobox"
+            aria-label={ariaLabel}
+            aria-autocomplete="list"
+            aria-expanded={listboxOpen}
+            aria-controls={listboxOpen ? listboxId : undefined}
+            aria-activedescendant={listboxOpen && filteredOptions[highlightedIdx] ? optionId(highlightedIdx) : undefined}
+            autoComplete="off"
             className={styles.searchInput}
             placeholder={currentValue.length === 0 ? (placeholder || "Select...") : ""}
             value={search}
@@ -359,14 +420,14 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
           />
         </div>
         {showClear && (
-          <button type="button" className={styles.clearBtn} onClick={handleClear} tabIndex={-1}>
+          <button type="button" className={styles.clearBtn} onClick={handleClear} tabIndex={-1} aria-label="Clear all">
             ✕
           </button>
         )}
       </div>
       {renderDropdown()}
-      {error && <span className={styles.errorText}>{error}</span>}
-      {helperText && !error && <span className={styles.helper}>{helperText}</span>}
+      {error && <span id={messageId} className={styles.errorText}>{error}</span>}
+      {helperText && !error && <span id={messageId} className={styles.helper}>{helperText}</span>}
     </div>
   );
 };

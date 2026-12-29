@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from "react";
 import { cva } from "class-variance-authority";
+import { useFieldA11y } from "../../internal/use-field-a11y";
 import styles from "./textbox.module.scss";
 
 type TextBoxVariant = "outlined" | "filled" | "flushed";
@@ -81,6 +82,7 @@ export const TextBox = React.forwardRef<HTMLInputElement, TextBoxProps>(
     },
     ref
   ) => {
+    const { fieldId, messageId, fieldProps } = useFieldA11y({ ...props, error, helperText });
     const [value, handleChange] = useValue(
       valueProp as string | undefined,
       defaultValue as string | undefined,
@@ -106,7 +108,7 @@ export const TextBox = React.forwardRef<HTMLInputElement, TextBoxProps>(
     return (
       <div className={`${wrapperClass} ${containerClassName || ""}`} style={containerStyle}>
         {label && (
-          <label className={styles.label}>{label}</label>
+          <label htmlFor={fieldId} className={styles.label}>{label}</label>
         )}
         <div className={textboxVariants({ variant })} style={style}>
           {leftIcon && (onLeftIconClick ? (
@@ -121,6 +123,7 @@ export const TextBox = React.forwardRef<HTMLInputElement, TextBoxProps>(
             onChange={handleChange}
             disabled={disabled}
             {...props}
+            {...fieldProps}
           />
           {showClear && (
             <button
@@ -138,8 +141,8 @@ export const TextBox = React.forwardRef<HTMLInputElement, TextBoxProps>(
             <span className={styles.rightIcon}>{rightIcon}</span>
           ))}
         </div>
-        {error && <span className={styles.errorText}>{error}</span>}
-        {helperText && !error && <span className={styles.helper}>{helperText}</span>}
+        {error && <span id={messageId} className={styles.errorText}>{error}</span>}
+        {helperText && !error && <span id={messageId} className={styles.helper}>{helperText}</span>}
       </div>
     );
   }

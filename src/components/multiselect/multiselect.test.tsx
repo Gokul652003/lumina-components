@@ -61,7 +61,7 @@ describe("sizes", () => {
 describe("dropdown", () => {
   test("opens on trigger click", async () => {
     const { container } = await render(<MultiSelect options={flatOptions} />);
-    const trigger = container.querySelector('[tabindex]')! as HTMLElement;
+    const trigger = container.querySelector("input")!.parentElement!;
     trigger.click();
     await tick();
     const items = container.querySelectorAll('[data-option-index]');
@@ -70,7 +70,7 @@ describe("dropdown", () => {
 
   test("does not open when disabled", async () => {
     const { container } = await render(<MultiSelect options={flatOptions} disabled />);
-    const trigger = container.querySelector('[tabindex]')! as HTMLElement;
+    const trigger = container.querySelector("input")!.parentElement!;
     trigger.click();
     await tick();
     expect(container.querySelector('[data-option-index]')).toBeNull();
@@ -78,7 +78,7 @@ describe("dropdown", () => {
 
   test("closes on second click", async () => {
     const { container } = await render(<MultiSelect options={flatOptions} />);
-    const trigger = container.querySelector('[tabindex]')! as HTMLElement;
+    const trigger = container.querySelector("input")!.parentElement!;
     trigger.click();
     await tick();
     expect(container.querySelector('[data-option-index]')).not.toBeNull();
@@ -95,7 +95,7 @@ describe("dropdown", () => {
       },
     ];
     const { container } = await render(<MultiSelect options={grouped} />);
-    const trigger = container.querySelector('[tabindex]')! as HTMLElement;
+    const trigger = container.querySelector("input")!.parentElement!;
     trigger.click();
     await tick();
     expect(container.textContent).toContain("Fruits");
@@ -105,7 +105,7 @@ describe("dropdown", () => {
 describe("selection", () => {
   test("selects an option on click", async () => {
     const { container } = await render(<MultiSelect options={flatOptions} />);
-    const trigger = container.querySelector('[tabindex]')! as HTMLElement;
+    const trigger = container.querySelector("input")!.parentElement!;
     trigger.click();
     await tick();
     const items = container.querySelectorAll('[data-option-index]');
@@ -116,7 +116,7 @@ describe("selection", () => {
 
   test("selected option shows checkmark", async () => {
     const { container } = await render(<MultiSelect options={flatOptions} />);
-    const trigger = container.querySelector('[tabindex]')! as HTMLElement;
+    const trigger = container.querySelector("input")!.parentElement!;
     trigger.click();
     await tick();
     const items = container.querySelectorAll('[data-option-index]');
@@ -131,7 +131,7 @@ describe("selection", () => {
     const { container } = await render(
       <MultiSelect options={flatOptions} onChange={(v) => { values = v; }} />
     );
-    const trigger = container.querySelector('[tabindex]')! as HTMLElement;
+    const trigger = container.querySelector("input")!.parentElement!;
     trigger.click();
     await tick();
     const items = container.querySelectorAll('[data-option-index]');
@@ -145,7 +145,7 @@ describe("selection", () => {
     const { container } = await render(
       <MultiSelect options={flatOptions} onChange={(v) => { values = v; }} />
     );
-    const trigger = container.querySelector('[tabindex]')! as HTMLElement;
+    const trigger = container.querySelector("input")!.parentElement!;
     trigger.click();
     await tick();
     const items = container.querySelectorAll('[data-option-index]');
@@ -161,7 +161,7 @@ describe("selection", () => {
     const { container } = await render(
       <MultiSelect options={flatOptions} value={["a"]} onChange={(v) => { values = v; }} />
     );
-    const trigger = container.querySelector('[tabindex]')! as HTMLElement;
+    const trigger = container.querySelector("input")!.parentElement!;
     trigger.click();
     await tick();
     const items = container.querySelectorAll('[data-option-index]');
@@ -238,10 +238,10 @@ describe("search", () => {
   test("filters options based on search input", async () => {
     const screen = await render(<MultiSelect options={flatOptions} />);
     const { container } = screen;
-    const trigger = container.querySelector('[tabindex]')! as HTMLElement;
+    const trigger = container.querySelector("input")!.parentElement!;
     trigger.click();
     await tick();
-    const searchInput = screen.getByRole('textbox');
+    const searchInput = screen.getByRole('combobox');
     await searchInput.fill('B');
     await tick(100);
     const items = container.querySelectorAll('[data-option-index]');
@@ -252,10 +252,10 @@ describe("search", () => {
   test("shows no options found when search matches nothing", async () => {
     const screen = await render(<MultiSelect options={flatOptions} />);
     const { container } = screen;
-    const trigger = container.querySelector('[tabindex]')! as HTMLElement;
+    const trigger = container.querySelector("input")!.parentElement!;
     trigger.click();
     await tick();
-    const searchInput = screen.getByRole('textbox');
+    const searchInput = screen.getByRole('combobox');
     await searchInput.fill('xyz');
     await tick(100);
     expect(container.textContent).toContain("No options found");
