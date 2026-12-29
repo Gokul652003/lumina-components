@@ -36,6 +36,9 @@ export type { MultiSelectProps, MultiSelectOption, MultiSelectOptionGroup } from
 export { Pagination, PaginationItem } from "./components/pagination";
 export type { PaginationProps, UsePaginationProps, UsePaginationReturn } from "./components/pagination";
 
+export { Popover } from "./components/popover";
+export type { PopoverProps, PopoverPlacement } from "./components/popover";
+
 export { ProgressBar } from "./components/progressbar";
 export type { ProgressBarProps } from "./components/progressbar";
 

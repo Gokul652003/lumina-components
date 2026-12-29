@@ -160,6 +160,10 @@
   --progress-radius: 999px;
 
   /* Tooltip — intentionally inverted from surface, so it stays legible on both themes */
+  --popover-bg: var(--surface-bg);
+  --popover-text: var(--text-primary);
+  --popover-border: var(--surface-border);
+
   --tooltip-bg: var(--color-slate-900);
   --tooltip-text: var(--color-white);
 
