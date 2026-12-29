@@ -33,7 +33,7 @@
 
 ## ✨ Features
 
-- **26 production-ready components** — everything from buttons to datepickers
+- **27 production-ready components** — everything from buttons to datepickers
 - **Accessible by design** — full ARIA support, keyboard navigation, and screen-reader support
 - **Dark mode ready** — works seamlessly with your existing theming strategy
 - **Customizable styling** — SCSS Modules paired with a CVA-based variant system
@@ -61,6 +61,7 @@
 | **Modal** | Accessible modal dialog with portal rendering |
 | **MultiSelect** | Multi-value select with search and grouping |
 | **Pagination** | Full-featured pagination with page-size control and jump-to-page |
+| **Popover** | Click-triggered panel that stays on screen and works inside modals |
 | **ProgressBar** | Animated progress indicator |
 | **Radio** | Radio button group |
 | **Select** | Native-like select with custom styling |
@@ -162,7 +163,7 @@ lumina-components/
 │   │   │   └── index.ts
 │   │   ├── modal/
 │   │   ├── pagination/
-│   │   └── ...               # 26 components total
+│   │   └── ...               # 27 components total
 │   ├── App.tsx
 │   └── index.ts              # Library entry point (barrel exports)
 ├── .storybook/                # Storybook configuration

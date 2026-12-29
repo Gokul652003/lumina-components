@@ -1,0 +1,26 @@
+/* Only here to find the trigger element; it doesn't take part in layout. */
+.trigger {
+  display: contents;
+}
+
+.popover {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  overflow-y: auto;
+  /* Same layer as Modal and Drawer, so whichever opened last is on top. */
+  z-index: 9999;
+  padding: 16px;
+  border: 1px solid var(--popover-border);
+  border-radius: 8px;
+  outline: none;
+  background: var(--popover-bg);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  color: var(--popover-text);
+  font-size: 14px;
+}
+
+.title {
+  margin-bottom: 8px;
+  font-weight: 600;
+}

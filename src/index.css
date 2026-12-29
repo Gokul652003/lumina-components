@@ -75,13 +75,11 @@
   --button-outline-border: var(--surface-border);
   --button-outline-hover: var(--surface-bg-subtle);
   --button-outline-focus: var(--surface-border);
-  --button-secondary-text: var(--text-primary);
-
+  --button-outline-text: var(--text-primary);
 
   --button-ghost-hover: var(--surface-bg-muted);
   --button-ghost-focus: var(--text-muted);
-  --button-secondary-text: var(--text-primary);
-
+  --button-ghost-text: var(--text-primary);
 
   --button-danger-bg: var(--color-red-500);
   --button-danger-hover: var(--color-red-600);
@@ -160,6 +158,10 @@
   --progress-radius: 999px;
 
   /* Tooltip — intentionally inverted from surface, so it stays legible on both themes */
+  --popover-bg: var(--surface-bg);
+  --popover-text: var(--text-primary);
+  --popover-border: var(--surface-border);
+
   --tooltip-bg: var(--color-slate-900);
   --tooltip-text: var(--color-white);
 
