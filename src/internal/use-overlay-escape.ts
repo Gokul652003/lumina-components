@@ -7,6 +7,8 @@ const openOverlays: EscapeHandler[] = [];
 
 // One shared listener, so that a single key press can only reach one overlay.
 function handleKeyDown(event: KeyboardEvent) {
+  // Something inside the overlay, such as an open dropdown, already used this key press.
+  if (event.defaultPrevented) return;
   if (event.key === "Escape") openOverlays[openOverlays.length - 1]?.();
 }
 

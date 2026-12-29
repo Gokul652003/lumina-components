@@ -211,6 +211,11 @@
     background: var(--color-blue-50, #EFF6FF);
   }
 
+  /* Both states share a background, so mark the keyboard position separately. */
+  &.highlighted.selected {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+
   &.disabled {
     opacity: 0.4;
     cursor: not-allowed;
