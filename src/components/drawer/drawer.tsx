@@ -1,6 +1,9 @@
 import React from "react";
 import { createPortal } from "react-dom";
+import { FocusScope } from "@radix-ui/react-focus-scope";
 import { cva, type VariantProps } from "class-variance-authority";
+import { useOverlayEscape } from "../../internal/use-overlay-escape";
+import { useOverlayFocus } from "../../internal/use-overlay-focus";
 import styles from "./drawer.module.scss";
 
 const drawerVariants = cva(styles.drawer, {
@@ -57,6 +60,8 @@ export const Drawer: React.FC<DrawerProps> = ({
   const [animating, setAnimating] = React.useState(false);
   const contentRef = React.useRef<HTMLDivElement>(null);
 
+  const scopeProps = useOverlayFocus(open, contentRef);
+
   React.useEffect(() => {
     if (open) {
       setMounted(true);
@@ -67,25 +72,26 @@ export const Drawer: React.FC<DrawerProps> = ({
 
   React.useEffect(() => {
     if (mounted && open) {
-      requestAnimationFrame(() => {
+      const frame = requestAnimationFrame(() => {
         contentRef.current?.getBoundingClientRect();
         setAnimating(true);
       });
+      return () => cancelAnimationFrame(frame);
     }
   }, [mounted, open]);
+
+  // No close transition is running (closed too early, or transitions disabled),
+  // so transitionend will never fire.
+  React.useEffect(() => {
+    if (open || animating || !mounted) return;
+    if (!contentRef.current?.getAnimations?.().length) setMounted(false);
+  }, [open, animating, mounted]);
 
   const handleTransitionEnd = React.useCallback(() => {
     if (!open) setMounted(false);
   }, [open]);
 
-  React.useEffect(() => {
-    if (!closeOnEsc || !open) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
-  }, [closeOnEsc, open, onClose]);
+  useOverlayEscape(open, closeOnEsc, onClose);
 
   React.useEffect(() => {
     if (!preventScroll || !open) return;
@@ -102,28 +108,30 @@ export const Drawer: React.FC<DrawerProps> = ({
         className={`${styles.overlay} ${animating ? styles.overlayVisible : ""}`}
         onClick={closeOnOverlay ? onClose : undefined}
       />
-      <div
-        ref={contentRef}
-        className={`${drawerVariants({ placement, size })} ${animating ? styles.open : ""} ${className || ""}`}
-        style={style}
-        role="dialog"
-        aria-modal="true"
-        aria-label={typeof title === "string" ? title : "Drawer"}
-        onTransitionEnd={handleTransitionEnd}
-      >
-        <div className={styles.header}>
-          {title && <div className={styles.title}>{title}</div>}
-          {showCloseButton && (
-            <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="Close drawer">
-              <svg viewBox="0 0 20 20" fill="currentColor" width={16} height={16}>
-                <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-              </svg>
-            </button>
-          )}
+      <FocusScope asChild loop trapped={open} {...scopeProps}>
+        <div
+          ref={contentRef}
+          className={`${drawerVariants({ placement, size })} ${animating ? styles.open : ""} ${className || ""}`}
+          style={style}
+          role="dialog"
+          aria-modal="true"
+          aria-label={typeof title === "string" ? title : "Drawer"}
+          onTransitionEnd={handleTransitionEnd}
+        >
+          <div className={styles.header}>
+            {title && <div className={styles.title}>{title}</div>}
+            {showCloseButton && (
+              <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="Close drawer">
+                <svg viewBox="0 0 20 20" fill="currentColor" width={16} height={16}>
+                  <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                </svg>
+              </button>
+            )}
+          </div>
+          <div className={styles.body}>{children}</div>
+          {footer && <div className={styles.footer}>{footer}</div>}
         </div>
-        <div className={styles.body}>{children}</div>
-        {footer && <div className={styles.footer}>{footer}</div>}
-      </div>
+      </FocusScope>
     </div>,
     document.body
   );

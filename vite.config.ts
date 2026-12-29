@@ -34,7 +34,7 @@ export default defineConfig({
       fileName: (format) => format === 'es' ? 'index.js' : 'index.cjs',
     },
     rollupOptions: {
-      external: ['react', 'react-dom', 'react/jsx-runtime', 'class-variance-authority'],
+      external: ['react', 'react-dom', 'react/jsx-runtime', 'class-variance-authority', '@radix-ui/react-focus-scope'],
       output: {
         globals: {
           react: 'React',
