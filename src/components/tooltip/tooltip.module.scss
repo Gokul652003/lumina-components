@@ -17,7 +17,21 @@
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.15s ease, transform 0.15s ease;
+  visibility: hidden;
+  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
+
+  &.visible {
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  /* Covers the gap to the trigger, so the pointer can move onto the tooltip */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    z-index: -1;
+  }
 }
 
 /* Placement */
