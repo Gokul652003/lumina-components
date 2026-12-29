@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from "react";
 import { cva } from "class-variance-authority";
+import { useFieldA11y } from "../../internal/use-field-a11y";
 import styles from "./textbox.module.scss";
 
 type TextBoxVariant = "outlined" | "filled" | "flushed";
@@ -74,6 +75,7 @@ export const TextArea = React.forwardRef<HTMLTextAreaElement, TextAreaProps>(
     },
     ref
   ) => {
+    const { fieldId, messageId, fieldProps } = useFieldA11y({ ...props, error, helperText });
     const [value, handleChange] = useValue(
       valueProp as string | undefined,
       defaultValue as string | undefined,
@@ -88,7 +90,7 @@ export const TextArea = React.forwardRef<HTMLTextAreaElement, TextAreaProps>(
     return (
       <div className={`${wrapperClass} ${containerClassName || ""}`} style={containerStyle}>
         {label && (
-          <label className={styles.label}>{label}</label>
+          <label htmlFor={fieldId} className={styles.label}>{label}</label>
         )}
         <div className={textareaVariants({ variant })} style={style}>
           <textarea
@@ -99,6 +101,7 @@ export const TextArea = React.forwardRef<HTMLTextAreaElement, TextAreaProps>(
             disabled={disabled}
             maxLength={maxLength}
             {...props}
+            {...fieldProps}
           />
         </div>
         {showCharCount && maxLength && (
@@ -106,8 +109,8 @@ export const TextArea = React.forwardRef<HTMLTextAreaElement, TextAreaProps>(
             {currentLen}/{maxLength}
           </span>
         )}
-        {error && <span className={styles.errorText}>{error}</span>}
-        {helperText && !error && <span className={styles.helper}>{helperText}</span>}
+        {error && <span id={messageId} className={styles.errorText}>{error}</span>}
+        {helperText && !error && <span id={messageId} className={styles.helper}>{helperText}</span>}
       </div>
     );
   }
